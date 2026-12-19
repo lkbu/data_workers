@@ -678,7 +678,7 @@ def notify_telegram_task(msg: str) -> bool:
     """
     Prefect task wrapper for sending Telegram messages.
     """
-    return send_telegram_notification(msg)
+    return send_telegram_notification(msg, message_thread_id=2)
 
 
 def sync_dividends(
@@ -714,7 +714,7 @@ def sync_dividends(
 
         msg = format_telegram_message(year=year, result=result)
         if send_notification:
-            sent = send_telegram_notification(msg)
+            sent = send_telegram_notification(msg, message_thread_id=2)
             result["telegram_sent"] = sent
         return result
 
@@ -723,7 +723,7 @@ def sync_dividends(
         result = {"status": "failed", "error": str(e)}
         if send_notification:
             error_msg = format_telegram_message(year=year, result=result)
-            send_telegram_notification(error_msg)
+            send_telegram_notification(error_msg, message_thread_id=2)
         raise
 
 

@@ -47,7 +47,7 @@ def _format_telegram_message(result: dict) -> str:
 @task
 def notify_telegram_task(msg: str) -> bool:
     """Prefect task wrapper for sending Telegram messages."""
-    return send_telegram_notification(msg)
+    return send_telegram_notification(msg, message_thread_id=2)
 
 
 @flow(name="pko-fixed-base-rate-flow")

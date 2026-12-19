@@ -24,7 +24,7 @@ def test_telegram_notification(msg: str):
 
     # 2. Construct API URL and payload
     url = f"https://api.telegram.org/bot{token}/sendMessage"
-    payload = {"chat_id": 4441974734, "text": msg, "message_thread_id": 5}
+    payload = {"chat_id": chat_id, "text": msg, "message_thread_id": 5}
 
     print("Sending test message...")
 
