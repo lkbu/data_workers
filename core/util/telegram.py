@@ -7,13 +7,20 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 
-def send_telegram_notification(msg: str) -> bool:
+def send_telegram_notification(
+    msg: str,
+    parse_mode: str | None = "HTML",
+    thread_id: int | None = None,
+) -> bool:
     """
     Sends a message to Telegram using bot credentials from environment variables:
     - TELEGRAM_BOT_TOKEN
     - TELEGRAM_CHAT_ID
+    - TELEGRAM_THREAD_ID (optional fallback when thread_id is not passed)
 
     :param msg: The message content to send.
+    :param parse_mode: Telegram parse_mode (default: "HTML", or None for plain text).
+    :param thread_id: Optional Supergroup Forum Topic message_thread_id.
     :return: True if sent successfully, False otherwise.
     """
     token = os.getenv("TELEGRAM_BOT_TOKEN")
@@ -26,7 +33,23 @@ def send_telegram_notification(msg: str) -> bool:
         return False
 
     url = f"https://api.telegram.org/bot{token}/sendMessage"
-    payload = {"chat_id": chat_id, "text": msg}
+    payload: dict[str, object] = {"chat_id": chat_id, "text": msg}
+    if parse_mode:
+        payload["parse_mode"] = parse_mode
+
+    resolved_thread_id = thread_id
+    if resolved_thread_id is None:
+        raw_thread_id = os.getenv("TELEGRAM_THREAD_ID", "").strip()
+        if raw_thread_id:
+            try:
+                resolved_thread_id = int(raw_thread_id)
+            except ValueError:
+                logger.warning(
+                    "Invalid TELEGRAM_THREAD_ID value %r; sending without thread_id.",
+                    raw_thread_id,
+                )
+    if resolved_thread_id is not None:
+        payload["message_thread_id"] = resolved_thread_id
 
     try:
         response = requests.post(url, json=payload, timeout=10)

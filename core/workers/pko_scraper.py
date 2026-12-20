@@ -14,11 +14,13 @@ from sqlalchemy import engine, text
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+FIXED_BASE_RATE_TS_ID = 9001
+
 sql_content = """select max(ot.eod_date) max_date, d.ts_shortname, d.ts_name, d.ts_source
 	from mdh.other_ts ot
 	left join mdh.ts_dict d
 	on ot.ts_id = d.ts_id
-	where d.ts_shortname is not null
+	where d.ts_shortname is not null and ot.ts_id = :ts_id
 	group by d.ts_shortname, d.ts_name, d.ts_source"""
 
 
@@ -56,7 +58,9 @@ def upload_fixed_base_rate(
     if isinstance(end_period, str):
         end_period = date.fromisoformat(end_period)
 
-    df_dict = pd.read_sql(text(sql_content), db_engine)
+    df_dict = pd.read_sql(
+        text(sql_content), db_engine, params={"ts_id": FIXED_BASE_RATE_TS_ID}
+    )
     step_days = 120
 
     max_date = (
@@ -101,7 +105,7 @@ def upload_fixed_base_rate(
                 rows.append(
                     {
                         "eod_date": date_str,
-                        "ts_id": 9001,
+                        "ts_id": FIXED_BASE_RATE_TS_ID,
                         "rate": rate,
                     }
                 )

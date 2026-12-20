@@ -83,9 +83,7 @@ def upload_fx_data(
             f"start_period must be provided when no existing data for {source} is found in database."
         )
 
-    end_period = min(
-        end_period or (max_date + timedelta(days=step_days)), date.today()
-    )
+    end_period = min(end_period or (max_date + timedelta(days=step_days)), date.today())
     start_period = start_period or (max_date + timedelta(days=1))
     if source == "ECB":
         start_period = min(start_period, end_period)
@@ -108,11 +106,15 @@ def upload_fx_data(
         try:
             if source == "ECB":
                 fx_data = get_ecb_fx_rates(
-                    start_period=start_period, end_period=end_period, raise_on_error=True
+                    start_period=start_period,
+                    end_period=end_period,
+                    raise_on_error=True,
                 )
             else:
                 fx_data = get_nbp_fx_rates(
-                    start_period=start_period, end_period=end_period, raise_on_error=True
+                    start_period=start_period,
+                    end_period=end_period,
+                    raise_on_error=True,
                 )
 
             if not fx_data.empty:
@@ -125,6 +127,31 @@ def upload_fx_data(
                 fx_data["ts_id"] = fx_data["ts_shortname"].map(
                     df_map.set_index("ts_shortname")["ts_id"]
                 )
+                missing_ts_mask = fx_data["ts_id"].isna()
+                if missing_ts_mask.any():
+                    missing_names = sorted(
+                        fx_data.loc[missing_ts_mask, "ts_shortname"].dropna().unique()
+                    )
+                    logger.warning(
+                        "Skipping %d FX row(s) with unmapped ts_shortname for %s: %s",
+                        int(missing_ts_mask.sum()),
+                        source,
+                        ", ".join(missing_names),
+                    )
+                    fx_data = fx_data.loc[~missing_ts_mask]
+                if fx_data.empty:
+                    logger.warning(
+                        "No mapped FX rows left to upload for %s (%s).",
+                        source,
+                        chunk_desc,
+                    )
+                    start_period = start_period + timedelta(days=step_days)
+                    end_period = (
+                        end_period + timedelta(days=step_days)
+                        if source == "ECB"
+                        else min(end_period + timedelta(days=step_days), date.today())
+                    )
+                    continue
                 fx_data = fx_data[["eod_date", "ts_id", "ts_tenor", "rate"]]
                 fx_data.to_sql(
                     name=db_params["name"],
@@ -192,7 +219,9 @@ def get_nbp_fx_rates(
     try:
         logger.info(f"Fetching NBP FX data from {nbp_url}")
         # Request XML to use BeautifulSoup parsing with capitalized tags
-        response = requests.get(nbp_url, headers={"Accept": "application/xml"})
+        response = requests.get(
+            nbp_url, headers={"Accept": "application/xml"}, timeout=15
+        )
         response.raise_for_status()
     except requests.exceptions.RequestException as e:
         logger.error(f"Error fetching data from NBP API: {e}")
@@ -257,7 +286,7 @@ def get_ecb_fx_rates(
 
     try:
         logger.info(f"Fetching ECB FX data from {ecb_all_wildcard_ccy}")
-        response = requests.get(ecb_all_wildcard_ccy, params=params)
+        response = requests.get(ecb_all_wildcard_ccy, params=params, timeout=15)
         response.raise_for_status()
     except requests.exceptions.RequestException as e:
         logger.error(f"Error fetching data from ECB API: {e}")

@@ -47,7 +47,9 @@ def test_telegram_notification(msg: str):
 def my_docker_flow():
     # Your logic here
     print("Sending a test notification to Telegram...")
-    test_telegram_notification("🚀 Flow succcessfuly started on prefect, server is running!")
+    test_telegram_notification(
+        "🚀 Flow succcessfuly started on prefect, server is running!"
+    )
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from backfill_dividends import (
+from scripts.backfill_dividends import (
     backfill_dividends,
     format_backfill_telegram_message,
     run_standalone_backfill,
